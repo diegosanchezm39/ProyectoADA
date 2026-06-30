@@ -29,6 +29,8 @@ public:
 private slots:
     void on_btnAgregar_clicked();
 
+    void on_btnEjecutarFFD_clicked();
+
 private:
     Ui::MainWindow *ui;
 
