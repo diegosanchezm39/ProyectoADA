@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
+#include <chrono>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -49,6 +50,8 @@ void MainWindow::on_btnEjecutarFFD_clicked()
 
     if (anchoPlaca <= 0 || altoPlaca <= 0) return;
 
+    auto inicio = std::chrono::high_resolution_clock::now();
+
     // Clonar la lista y ordenar de mayor a menor area
     std::vector<Pieza> piezasOrdenadas = piezasDemandadas;
     std::sort(piezasOrdenadas.begin(), piezasOrdenadas.end(), [](const Pieza& a, const Pieza& b) {
@@ -81,6 +84,11 @@ void MainWindow::on_btnEjecutarFFD_clicked()
         }
     }
 
+    auto fin = std::chrono::high_resolution_clock::now();
+    auto duracion = std::chrono::duration_cast<std::chrono::milliseconds>(fin - inicio).count();
+
+    ui->lblTiempo->setText(QString("Tiempo de ejecucion: %1 ms").arg(duracion));
+
     // Calcular resultados numericos para la interfaz
     int cantidadPlacas = placasUsadas.size();
     long long areaTotalPlacas = (long long)cantidadPlacas * anchoPlaca * altoPlaca;
@@ -92,10 +100,6 @@ void MainWindow::on_btnEjecutarFFD_clicked()
 
     // Mandar a renderizar la distribucion
     dibujarPlacas(placasUsadas);
-
-    // LIMPIEZA: Esto evita que los datos se acumulen en la siguiente ejecucion
-    piezasDemandadas.clear();
-    ui->listaPiezas->clear();
 
 }
 
@@ -128,5 +132,141 @@ void MainWindow::dibujarPlacas(const std::vector<Placa2D>& placasUsadas)
 
         // Mover el offset X para dibujar la siguiente placa a la derecha
         offsetX += placa.anchoMax + separacion;
+    }
+}
+
+void MainWindow::resolverBacktracking(int indicePieza, std::vector<Placa2D>& placasActuales, int anchoPlaca, int altoPlaca, const std::vector<Pieza>& piezas)
+{
+    // 1. Condicion de parada: Ya ubicamos todas las piezas
+    if (indicePieza == piezas.size()) {
+        if (placasActuales.size() < mejorSolucionBacktracking) {
+            mejorSolucionBacktracking = placasActuales.size();
+            mejoresPlacasBacktracking = placasActuales;
+        }
+        return;
+    }
+
+    // 2. Poda: Si ya usamos mas placas que la mejor solucion conocida, abortamos esta rama
+    if (placasActuales.size() >= mejorSolucionBacktracking) {
+        return;
+    }
+
+    Pieza piezaActual = piezas[indicePieza];
+
+    // 3. Intentar colocar la pieza en las placas ya abiertas
+    for (size_t i = 0; i < placasActuales.size(); ++i) {
+        int posX, posY;
+        if (placasActuales[i].cabePieza(piezaActual.id, piezaActual.ancho, piezaActual.alto, posX, posY)) {
+            // Hacer el movimiento
+            placasActuales[i].piezasUbicadas.push_back({piezaActual.id, posX, posY, piezaActual.ancho, piezaActual.alto});
+
+            // Llamada recursiva al siguiente nivel
+            resolverBacktracking(indicePieza + 1, placasActuales, anchoPlaca, altoPlaca, piezas);
+
+            // Deshacer el movimiento (El famoso "Backtrack")
+            placasActuales[i].piezasUbicadas.pop_back();
+        }
+    }
+
+    // 4. Intentar abrir una nueva placa (si la poda lo permite)
+    if (placasActuales.size() + 1 < mejorSolucionBacktracking) {
+        Placa2D nuevaPlaca{anchoPlaca, altoPlaca, {}};
+        nuevaPlaca.piezasUbicadas.push_back({piezaActual.id, 0, 0, piezaActual.ancho, piezaActual.alto});
+        placasActuales.push_back(nuevaPlaca);
+
+        resolverBacktracking(indicePieza + 1, placasActuales, anchoPlaca, altoPlaca, piezas);
+
+        placasActuales.pop_back(); // Deshacer
+    }
+}
+
+void MainWindow::on_btnEjecutarBacktracking_clicked()
+{
+    if (piezasDemandadas.empty()) return;
+
+    int anchoPlaca = ui->spinAnchoPlaca->value();
+    int altoPlaca = ui->spinAltoPlaca->value();
+    if (anchoPlaca <= 0 || altoPlaca <= 0) return;
+
+    // Iniciar cronometro
+    auto inicio = std::chrono::high_resolution_clock::now();
+
+    // Resetear variables globales para una ejecucion limpia
+    mejorSolucionBacktracking = 999999;
+    mejoresPlacasBacktracking.clear();
+    std::vector<Placa2D> placasIniciales;
+
+    // Disparar la recursividad desde la pieza 0
+    resolverBacktracking(0, placasIniciales, anchoPlaca, altoPlaca, piezasDemandadas);
+
+    // Detener cronometro
+    auto fin = std::chrono::high_resolution_clock::now();
+    auto duracion = std::chrono::duration_cast<std::chrono::milliseconds>(fin - inicio).count();
+
+    // Calcular el area total para el desperdicio
+    int areaTotalPiezas = 0;
+    for (const auto& pieza : piezasDemandadas) {
+        areaTotalPiezas += pieza.area();
+    }
+
+    int cantidadPlacas = mejoresPlacasBacktracking.size();
+    long long areaTotalPlacas = (long long)cantidadPlacas * anchoPlaca * altoPlaca;
+    double porcentajeDesperdicio = 100.0 * (1.0 - ((double)areaTotalPiezas / areaTotalPlacas));
+
+    // Mostrar resultados en los Labels
+    ui->lblPlacas->setText(QString("Placas utilizadas: %1").arg(cantidadPlacas));
+    ui->lblDesperdicio->setText(QString("Desperdicio: %1 %").arg(porcentajeDesperdicio, 0, 'f', 2));
+    ui->lblTiempo->setText(QString("Tiempo de ejecucion: %1 ms").arg(duracion));
+
+    // Dibujar el resultado perfecto
+    dibujarPlacas(mejoresPlacasBacktracking);
+
+}
+void MainWindow::on_btnLimpiar_clicked()
+{
+    // Limpiamos la memoria logica y la lista visual
+    piezasDemandadas.clear();
+    ui->listaPiezas->clear();
+
+    // Limpiamos el dibujo de las placas
+    scene->clear();
+
+    // Reseteamos las etiquetas a cero
+    ui->lblPlacas->setText("Placas utilizadas: 0");
+    ui->lblDesperdicio->setText("Desperdicio: 0.00 %");
+    ui->lblTiempo->setText("Tiempo de ejecucion: 0 ms");
+}
+
+void MainWindow::on_btnGenerarAleatorios_clicked()
+{
+    int cantidad = ui->spinCantidadAleatoria->value();
+    if (cantidad <= 0) return;
+
+    // 1. Limpiamos listas antes de generar masivamente
+    piezasDemandadas.clear();
+    ui->listaPiezas->clear();
+
+    // 2. Generar piezas aleatorias
+    for (int i = 0; i < cantidad; ++i) {
+        // Genera un ancho y alto aleatorio entre 10 y 60
+        int w = (rand() % 51) + 10;
+        int h = (rand() % 51) + 10;
+
+        Pieza nuevaPieza = {contadorId, w, h};
+        piezasDemandadas.push_back(nuevaPieza);
+
+        // Proteccion visual: Si generas un millon de piezas, agregar texto a la lista
+        // congelara la interfaz de Qt. Solo listamos visualmente si son menos de 1000.
+        if (cantidad <= 1000) {
+            QString textoItem = QString("Pieza %1: %2 x %3").arg(contadorId).arg(w).arg(h);
+            ui->listaPiezas->addItem(textoItem);
+        }
+
+        contadorId++;
+    }
+
+    // Mensaje de confirmacion para casos masivos
+    if (cantidad > 1000) {
+        ui->listaPiezas->addItem(QString("¡Exito! %1 piezas cargadas en memoria interna.").arg(cantidad));
     }
 }

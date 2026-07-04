@@ -79,6 +79,12 @@ private slots:
 
     void on_btnEjecutarFFD_clicked();
 
+    void on_btnEjecutarBacktracking_clicked();
+
+    void on_btnLimpiar_clicked();
+
+    void on_btnGenerarAleatorios_clicked();
+
 private:
     Ui::MainWindow *ui;
 
@@ -89,5 +95,12 @@ private:
 
     // Funcion auxiliar para dibujar
     void dibujarPlacas(const std::vector<Placa2D>& placasUsadas);
+
+    // Variables y funcion para el Backtracking
+    int mejorSolucionBacktracking;
+    std::vector<Placa2D> mejoresPlacasBacktracking;
+
+    void resolverBacktracking(int indicePieza, std::vector<Placa2D>& placasActuales, int anchoPlaca, int altoPlaca, const std::vector<Pieza>& piezas);
 };
+
 #endif // MAINWINDOW_H
