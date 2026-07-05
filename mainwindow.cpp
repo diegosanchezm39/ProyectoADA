@@ -11,6 +11,71 @@ MainWindow::MainWindow(QWidget *parent)
     // Inicializar el lienzo de dibujo
     scene = new QGraphicsScene(this);
     ui->areaDibujo->setScene(scene);
+
+    // Aplicar estilo
+    this->setStyleSheet(
+        "QMainWindow { background-color: #C0C0C0; }"
+
+        /* 1. Letra y formato*/
+        "QWidget { font-family: 'MS Sans Serif', Arial; font-size: 10px; color: black; }"
+
+        "QGroupBox { "
+        "border-top: 2px solid white; border-left: 2px solid white; "
+        "border-bottom: 2px solid #808080; border-right: 2px solid #808080; "
+        "margin-top: 22px; " /* Espacio para que quepa la barra azul */
+        "}"
+
+        /* 2. Titulos azules */
+        "QGroupBox::title { "
+        "subcontrol-origin: margin; subcontrol-position: top left; "
+        "background-color: #000080; color: white; font-weight: bold; "
+        "padding: 3px 10px; margin-left: 2px; "
+        "}"
+
+        "QSpinBox, QListWidget, QGraphicsView { "
+        "background-color: white; color: black; "
+        "border-top: 2px solid #808080; border-left: 2px solid #808080; "
+        "border-bottom: 2px solid white; border-right: 2px solid white; "
+        "}"
+
+        "QSpinBox::up-button, QSpinBox::down-button { "
+        "background-color: #C0C0C0; "
+        "border-top: 2px solid white; border-left: 2px solid white; "
+        "border-bottom: 2px solid #808080; border-right: 2px solid #808080; "
+        "width: 16px; "
+        "}"
+        "QSpinBox::up-button:pressed, QSpinBox::down-button:pressed { "
+        "border-top: 2px solid #808080; border-left: 2px solid #808080; "
+        "border-bottom: 2px solid white; border-right: 2px solid white; "
+        "}"
+        "QSpinBox::up-arrow { image: none; border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 4px solid black; width: 0px; height: 0px; }"
+        "QSpinBox::down-arrow { image: none; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 4px solid black; width: 0px; height: 0px; }"
+
+        "QPushButton { "
+        "background-color: #C0C0C0; color: black; "
+        "border-top: 2px solid white; border-left: 2px solid white; "
+        "border-bottom: 2px solid #808080; border-right: 2px solid #808080; "
+        "padding: 5px; "
+        "}"
+
+        "QPushButton:pressed { "
+        "border-top: 2px solid #808080; border-left: 2px solid #808080; "
+        "border-bottom: 2px solid white; border-right: 2px solid white; "
+        "}"
+
+        "QScrollBar:vertical { background: #C0C0C0; width: 16px; margin: 16px 0 16px 0; }"
+        "QScrollBar::handle:vertical { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; min-height: 20px; }"
+        "QScrollBar::add-line:vertical { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; height: 16px; subcontrol-position: bottom; subcontrol-origin: margin; }"
+        "QScrollBar::sub-line:vertical { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; height: 16px; subcontrol-position: top; subcontrol-origin: margin; }"
+
+        "QScrollBar:horizontal { background: #C0C0C0; height: 16px; margin: 0 16px 0 16px; }"
+        "QScrollBar::handle:horizontal { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; min-width: 20px; }"
+        "QScrollBar::add-line:horizontal { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; width: 16px; subcontrol-position: right; subcontrol-origin: margin; }"
+        "QScrollBar::sub-line:horizontal { background: #C0C0C0; border-top: 2px solid white; border-left: 2px solid white; border-bottom: 2px solid #808080; border-right: 2px solid #808080; width: 16px; subcontrol-position: left; subcontrol-origin: margin; }"
+        );
+
+    // Titulo de la ventana
+    this->setWindowTitle("Proyecto ADA - Optimizacion de Empaquetamiento");
 }
 
 MainWindow::~MainWindow()
@@ -36,6 +101,9 @@ void MainWindow::on_btnAgregar_clicked()
     // 3. Mostrar la pieza visualmente en la lista de la interfaz
     QString textoItem = QString("Pieza %1: %2 x %3").arg(contadorId).arg(w).arg(h);
     ui->listaPiezas->addItem(textoItem);
+
+    // Hacer que la lista baje automaticamente hasta el ultimo elemento
+    ui->listaPiezas->scrollToBottom();
 
     // 4. Aumentar el ID para la próxima pieza
     contadorId++;
@@ -235,6 +303,9 @@ void MainWindow::on_btnLimpiar_clicked()
     ui->lblPlacas->setText("Placas utilizadas: 0");
     ui->lblDesperdicio->setText("Desperdicio: 0.00 %");
     ui->lblTiempo->setText("Tiempo de ejecucion: 0 ms");
+
+    // Reiniciar el identificador de las piezas
+    contadorId = 1;
 }
 
 void MainWindow::on_btnGenerarAleatorios_clicked()
